@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ozzy – Horários dos Remédios</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #F0EEE9;
+    --card: #FAFAF8;
+    --border: #E0DDD7;
+    --text: #1C1B19;
+    --muted: #7A786F;
+    --accent: #3D6B52;
+    --accent-light: #EAF2EC;
+    --warn: #C47D2A;
+    --warn-light: #FDF3E3;
+    --danger: #B84040;
+    --danger-light: #FDEAEA;
+    --night: #3D4E6B;
+    --night-light: #EAEef2;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+  }
+
+  header { max-width: 560px; margin: 0 auto 20px; }
+
+  .cat-header { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+
+  .cat-icon {
+    width: 48px; height: 48px;
+    background: var(--accent);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+  }
+
+  h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  .subtitle { font-size: 13px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* Countdown cards */
+  .countdown-section {
+    max-width: 560px;
+    margin: 0 auto 20px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  .countdown-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .countdown-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .countdown-card.urgent {
+    border-color: #EDD5A5;
+    background: var(--warn-light);
+  }
+
+  .countdown-card.done-card {
+    border-color: #C8DFD0;
+    background: var(--accent-light);
+    opacity: 0.7;
+  }
+
+  .countdown-card.cont-card {
+    border-color: #C5CFE0;
+    background: var(--night-light);
+  }
+
+  .cd-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .cd-bottom {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .cd-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  .countdown-card.urgent .cd-num { color: var(--warn); }
+  .countdown-card.done-card .cd-num { color: var(--accent); font-size: 20px; }
+  .countdown-card.cont-card .cd-num { color: var(--night); font-size: 18px; }
+
+  .cd-unit {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+
+  .cd-bar-wrap {
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .cd-bar {
+    height: 100%;
+    border-radius: 4px;
+    background: var(--accent);
+    transition: width 0.3s;
+  }
+
+  .countdown-card.urgent .cd-bar { background: var(--warn); }
+  .countdown-card.done-card .cd-bar { background: var(--accent); }
+
+  /* Date selector */
+  .date-bar {
+    max-width: 560px;
+    margin: 0 auto 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+  }
+
+  .date-bar-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 10px; font-weight: 500; }
+
+  .date-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .date-scroll::-webkit-scrollbar { display: none; }
+
+  .day-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--border);
+    background: white; cursor: pointer; min-width: 48px; flex-shrink: 0;
+    transition: all 0.15s; position: relative;
+  }
+
+  .day-btn:hover { border-color: var(--accent); }
+  .day-btn.active { border-color: var(--accent); background: var(--accent); color: white; }
+
+  .day-btn.has-data:not(.active)::after {
+    content: '';
+    position: absolute;
+    bottom: 5px;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .day-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px; color: var(--muted); font-weight: 500; }
+  .day-btn.active .day-label { color: rgba(255,255,255,0.75); }
+  .day-num { font-family: 'DM Mono', monospace; font-size: 16px; font-weight: 500; }
+
+  .routine-bar {
+    max-width: 560px; margin: 0 auto 20px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 18px;
+    display: flex; gap: 20px; flex-wrap: wrap;
+  }
+
+  .routine-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .routine-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-morning { background: #C47D2A; }
+  .dot-lunch   { background: #3D6B52; }
+  .dot-home    { background: #5A6BAD; }
+  .dot-night   { background: #3D4E6B; }
+  .routine-time { font-family: 'DM Mono', monospace; font-weight: 500; color: var(--text); font-size: 13px; }
+
+  .timeline { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+  .time-block { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+
+  .time-header { display: flex; align-items: center; gap: 12px; padding: 14px 18px 12px; border-bottom: 1px solid var(--border); }
+
+  .time-badge { font-family: 'DM Mono', monospace; font-size: 18px; font-weight: 500; color: var(--accent); min-width: 52px; }
+
+  .time-context { font-size: 12px; color: var(--muted); padding: 3px 8px; border-radius: 20px; background: var(--accent-light); border: 1px solid #C8DFD0; }
+  .time-context.warn { background: var(--warn-light); border-color: #EDD5A5; color: var(--warn); }
+  .time-context.night { background: var(--night-light); border-color: #C5CFE0; color: var(--night); }
+
+  .meds-list { padding: 12px 18px 14px; display: flex; flex-direction: column; gap: 10px; }
+
+  .med-row { display: flex; align-items: flex-start; gap: 10px; }
+
+  .med-check {
+    width: 20px; height: 20px; border: 2px solid var(--border); border-radius: 6px;
+    flex-shrink: 0; margin-top: 1px; cursor: pointer; transition: all 0.15s;
+    appearance: none; -webkit-appearance: none; background: white; position: relative;
+  }
+
+  .med-check:checked { background: var(--accent); border-color: var(--accent); }
+  .med-check:checked::after {
+    content: ''; position: absolute; left: 4px; top: 1px;
+    width: 8px; height: 5px;
+    border-left: 2px solid white; border-bottom: 2px solid white;
+    transform: rotate(-45deg);
+  }
+
+  .med-info { flex: 1; }
+  .med-name { font-size: 14px; font-weight: 500; line-height: 1.3; }
+  .med-dose { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .med-tag { font-size: 11px; font-family: 'DM Mono', monospace; padding: 2px 7px; border-radius: 10px; flex-shrink: 0; margin-top: 2px; align-self: flex-start; }
+  .tag-days  { background: var(--accent-light); color: var(--accent); }
+  .tag-cont  { background: #EEF0FA; color: #5A6BAD; }
+  .tag-short { background: var(--danger-light); color: var(--danger); }
+
+  /* Summary */
+  .day-summary { max-width: 560px; margin: 16px auto 0; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; }
+  .day-summary-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 500; margin-bottom: 10px; }
+  .med-day-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .med-day-name { font-size: 13px; min-width: 120px; }
+  .day-dots { display: flex; gap: 4px; flex-wrap: wrap; }
+  .day-dot { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--border); background: white; display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: 'DM Mono', monospace; color: var(--muted); font-weight: 500; }
+  .day-dot.done { background: var(--accent); border-color: var(--accent); color: white; }
+  .day-dot.cont { background: #EEF0FA; border-color: #C5CFE0; color: #5A6BAD; }
+
+  label { cursor: pointer; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="cat-header">
+    <div class="cat-icon">🐱</div>
+    <div>
+      <h1>Ozzy — Remédios</h1>
+      <div class="subtitle">Felino · SRD · 8 anos · 4,5 kg</div>
+    </div>
+  </div>
+</header>
+
+<!-- Countdown -->
+<div class="countdown-section">
+  <div class="section-label">Doses restantes</div>
+  <div class="countdown-grid" id="countdownGrid"></div>
+</div>
+
+<!-- Date selector -->
+<div class="date-bar">
+  <div class="date-bar-title">Selecione o dia</div>
+  <div class="date-scroll" id="dateScroll"></div>
+</div>
+
+<div class="routine-bar">
+  <div class="routine-item"><div class="routine-dot dot-morning"></div><span class="routine-time">06:30</span><span>antes de sair</span></div>
+  <div class="routine-item"><div class="routine-dot dot-lunch"></div><span class="routine-time">12:15</span><span>almoço em casa</span></div>
+  <div class="routine-item"><div class="routine-dot dot-home"></div><span class="routine-time">18:30</span><span>após o trabalho</span></div>
+  <div class="routine-item"><div class="routine-dot dot-night"></div><span class="routine-time">22:30</span><span>antes de dormir</span></div>
+</div>
+
+<div class="timeline">
+
+  <div class="time-block">
+    <div class="time-header">
+      <div class="time-badge">06:30</div>
+      <div class="time-context warn">antes de sair</div>
+    </div>
+    <div class="meds-list">
+      <div class="med-row">
+        <input type="checkbox" class="med-check" data-med="sindolor" data-slot="0630">
+        <div class="med-info"><div class="med-name">Sindolor Gatos</div><div class="med-dose">1 comprimido inteiro</div></div>
+        <div class="med-tag tag-days">5 dias</div>
+      </div>
+      <div class="med-row">
+        <input type="checkbox" class="med-check" data-med="apevitin" data-slot="0630">
+        <div class="med-info"><div class="med-name">Apevitin BC</div><div class="med-dose">1 mL</div></div>
+        <div class="med-tag tag-days">6 dias</div>
+      </div>
+      <div class="med-row">
+        <input type="checkbox" class="med-check" data-med="lactulona" data-slot="0630">
+        <div class="med-info"><div class="med-name">Lactulona Xarope</div><div class="med-dose">1 mL</div></div>
+        <div class="med-tag tag-short">2 dias</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="time-block">
+    <div class="time-header">
+      <div class="time-badge">12:15</div>
+      <div class="time-context">almoço em casa</div>
+    </div>
+    <div class="meds-list">
+      <div class="med-row">
+        <input type="checkbox" class="med-check" data-med="cerenia" data-slot="1215">
+        <div class="med-info"><div class="med-name">Cerenia 16mg</div><div class="med-dose">½ comprimido</div></div>
+        <div class="med-tag tag-days">4 dias</div>
+      </div>
+      <div class="med-row">
+        <input type="checkbox" class="med-check" data-med="simeticona" data-slot="1215">
+        <div class="med-info"><div class="med-name">Simeticona 75mg/mL</div><div class="med-dose">1,5 mL</div></div>
+        <div class="med-tag tag-short">2 dias</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="time-block">
+    <div class="time-header">
+      <div class="time-badge">18:30</div>
+      <div class="time-context">após o trabalho</div>
+    </div>
+    <div class="meds-list">
+      <div class="med-row">
+        <input type="checkbox" class="med-check" data-med="ograx" data-slot="1830">
+        <div class="med-info"><div class="med-name">Ograx Gatos</div><div class="med-dose">1 comprimido inteiro</div></div>
+        <div class="med-tag tag-cont">uso contínuo</div>
+      </div>
+      <div class="med-row">
+        <input type="checkbox" class="med-check" data-med="upflora" data-slot="1830">
+        <div class="med-info"><div class="med-name">Up Flora Mini</div><div class="med-dose">1 comprimido inteiro</div></div>
+        <div class="med-tag tag-days">8 dias</div>
+      </div>
+      <div class="med-row">
+        <input type="checkbox" class="med-check" data-med="simeticona" data-slot="1830">
+        <div class="med-info"><div class="med-name">Simeticona 75mg/mL</div><div class="med-dose">1,5 mL</div></div>
+        <div class="med-tag tag-short">2 dias</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="time-block">
+    <div class="time-header">
+      <div class="time-badge">22:30</div>
+      <div class="time-context night">antes de dormir</div>
+    </div>
+    <div class="meds-list">
+      <div class="med-row">
+        <input type="checkbox" class="med-check" data-med="sindolor" data-slot="2230">
+        <div class="med-info"><div class="med-name">Sindolor Gatos</div><div class="med-dose">1 comprimido inteiro</div></div>
+        <div class="med-tag tag-days">5 dias</div>
+      </div>
+      <div class="med-row">
+        <input type="checkbox" class="med-check" data-med="apevitin" data-slot="2230">
+        <div class="med-info"><div class="med-name">Apevitin BC</div><div class="med-dose">1 mL</div></div>
+        <div class="med-tag tag-days">6 dias</div>
+      </div>
+      <div class="med-row">
+        <input type="checkbox" class="med-check" data-med="lactulona" data-slot="2230">
+        <div class="med-info"><div class="med-name">Lactulona Xarope</div><div class="med-dose">1 mL</div></div>
+        <div class="med-tag tag-short">2 dias</div>
+      </div>
+      <div class="med-row">
+        <input type="checkbox" class="med-check" data-med="simeticona" data-slot="2230">
+        <div class="med-info"><div class="med-name">Simeticona 75mg/mL</div><div class="med-dose">1,5 mL</div></div>
+        <div class="med-tag tag-short">2 dias</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="day-summary">
+  <div class="day-summary-title">Resumo por remédio</div>
+  <div id="summaryContainer"></div>
+</div>
+
+<script>
+  const START_DATE = new Date('2026-06-21');
+  const DAYS_SHOWN = 10;
+  const WEEK = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+  // Total doses per med (doses per day × treatment days)
+  const MEDS = [
+    { key: 'sindolor',   label: 'Sindolor',    days: 5,   cont: false, dosesPerDay: 2, totalDoses: 10 },
+    { key: 'cerenia',    label: 'Cerenia',     days: 4,   cont: false, dosesPerDay: 1, totalDoses: 4  },
+    { key: 'apevitin',   label: 'Apevitin BC', days: 6,   cont: false, dosesPerDay: 2, totalDoses: 12 },
+    { key: 'simeticona', label: 'Simeticona',  days: 2,   cont: false, dosesPerDay: 3, totalDoses: 6  },
+    { key: 'lactulona',  label: 'Lactulona',   days: 2,   cont: false, dosesPerDay: 2, totalDoses: 4  },
+    { key: 'upflora',    label: 'Up Flora',    days: 8,   cont: false, dosesPerDay: 1, totalDoses: 8  },
+    { key: 'ograx',      label: 'Ograx',       days: 999, cont: true,  dosesPerDay: 1, totalDoses: 999},
+  ];
+
+  const KEY = 'ozzy_';
+  let state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY+'state') || '{}'); } catch(e) {}
+
+  let selectedDate = dateKey(new Date());
+
+  function dateKey(date) { return date.toISOString().slice(0,10); }
+  function addDays(date, n) { const d = new Date(date); d.setDate(d.getDate() + n); return d; }
+
+  function countDosesGiven(medKey) {
+    let count = 0;
+    Object.values(state).forEach(dayState => {
+      Object.entries(dayState).forEach(([k, v]) => {
+        if (v && k.startsWith(medKey + '_')) count++;
+      });
+    });
+    return count;
+  }
+
+  function buildCountdown() {
+    const grid = document.getElementById('countdownGrid');
+    grid.innerHTML = '';
+
+    MEDS.forEach(med => {
+      const given = countDosesGiven(med.key);
+      const remaining = med.cont ? null : Math.max(0, med.totalDoses - given);
+      const pct = med.cont ? 100 : Math.round((given / med.totalDoses) * 100);
+
+      const card = document.createElement('div');
+      card.className = 'countdown-card';
+
+      if (med.cont) {
+        card.classList.add('cont-card');
+        card.innerHTML = `
+          <div class="cd-name">${med.label}</div>
+          <div class="cd-bottom">
+            <div>
+              <div class="cd-num">∞</div>
+            </div>
+            <div class="cd-unit">uso contínuo</div>
+          </div>
+        `;
+      } else if (remaining === 0) {
+        card.classList.add('done-card');
+        card.innerHTML = `
+          <div class="cd-name">${med.label}</div>
+          <div class="cd-bottom">
+            <div class="cd-num">✓</div>
+            <div class="cd-unit">concluído</div>
+          </div>
+          <div class="cd-bar-wrap"><div class="cd-bar" style="width:100%"></div></div>
+        `;
+      } else {
+        if (remaining <= 2) card.classList.add('urgent');
+        card.innerHTML = `
+          <div class="cd-name">${med.label}</div>
+          <div class="cd-bottom">
+            <div>
+              <div class="cd-num">${remaining}</div>
+            </div>
+            <div class="cd-unit">dose${remaining !== 1 ? 's' : ''} restante${remaining !== 1 ? 's' : ''}</div>
+          </div>
+          <div class="cd-bar-wrap"><div class="cd-bar" style="width:${pct}%"></div></div>
+        `;
+      }
+
+      grid.appendChild(card);
+    });
+  }
+
+  function buildDateBar() {
+    const scroll = document.getElementById('dateScroll');
+    scroll.innerHTML = '';
+    for (let i = 0; i < DAYS_SHOWN; i++) {
+      const d = addDays(START_DATE, i);
+      const dk = dateKey(d);
+      const btn = document.createElement('button');
+      btn.className = 'day-btn';
+      btn.dataset.date = dk;
+      const dayState = state[dk] || {};
+      if (Object.values(dayState).some(v => v)) btn.classList.add('has-data');
+      if (dk === selectedDate) btn.classList.add('active');
+      btn.innerHTML = `<span class="day-label">${WEEK[d.getDay()]}</span><span class="day-num">${d.getDate()}</span>`;
+      btn.onclick = () => selectDate(dk);
+      scroll.appendChild(btn);
+    }
+    const active = scroll.querySelector('.active');
+    if (active) active.scrollIntoView({ inline: 'center', behavior: 'smooth' });
+  }
+
+  function selectDate(dk) {
+    selectedDate = dk;
+    buildDateBar();
+    loadChecks();
+    buildSummary();
+  }
+
+  function loadChecks() {
+    const dayState = state[selectedDate] || {};
+    document.querySelectorAll('.med-check').forEach(cb => {
+      cb.checked = !!dayState[cb.dataset.med + '_' + cb.dataset.slot];
+    });
+  }
+
+  function saveCheck(med, slot, val) {
+    if (!state[selectedDate]) state[selectedDate] = {};
+    state[selectedDate][med + '_' + slot] = val;
+    try { localStorage.setItem(KEY+'state', JSON.stringify(state)); } catch(e) {}
+    buildDateBar();
+    buildCountdown();
+    buildSummary();
+  }
+
+  function buildSummary() {
+    const container = document.getElementById('summaryContainer');
+    container.innerHTML = '';
+    MEDS.forEach(med => {
+      const row = document.createElement('div');
+      row.className = 'med-day-row';
+      const name = document.createElement('div');
+      name.className = 'med-day-name';
+      name.textContent = med.label;
+      row.appendChild(name);
+      const dots = document.createElement('div');
+      dots.className = 'day-dots';
+      const limit = med.cont ? DAYS_SHOWN : med.days;
+      for (let i = 0; i < limit; i++) {
+        const d = addDays(START_DATE, i);
+        const dk = dateKey(d);
+        const dot = document.createElement('div');
+        dot.className = 'day-dot';
+        dot.textContent = d.getDate();
+        const dayState = state[dk] || {};
+        const checked = Object.entries(dayState).some(([k,v]) => k.startsWith(med.key + '_') && v);
+        if (med.cont) dot.classList.add(checked ? 'done' : 'cont');
+        else if (checked) dot.classList.add('done');
+        dots.appendChild(dot);
+      }
+      row.appendChild(dots);
+      container.appendChild(row);
+    });
+  }
+
+  document.querySelectorAll('.med-check').forEach(cb => {
+    cb.addEventListener('change', () => saveCheck(cb.dataset.med, cb.dataset.slot, cb.checked));
+  });
+
+  buildDateBar();
+  loadChecks();
+  buildCountdown();
+  buildSummary();
+</script>
+
+</body>
+</html>
